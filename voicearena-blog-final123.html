@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Where TTS Models Fail: A Cross-Language Analysis of 44,387 Human Pairwise Votes | VoiceArena</title>
+<meta name="description" content="A structured analysis of 44,387 human pairwise evaluation votes across Arabic, Hindi, Japanese, Portuguese, Vietnamese, and English — covering hallucination rates, failure taxonomies, model-specific defect profiles, and implications for deployment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:16px}
+
+:root{
+  --cream:  #faf8f4;
+  --cream2: #f2ede4;
+  --cream3: #e9e1d4;
+  --white:  #ffffff;
+  --orange: #d95f02;
+  --orange2:#f07c3a;
+  --orange3:#fde8d8;
+  --black:  #18120a;
+  --ink:    #2c1f10;
+  --ink2:   #473422;
+  --ink3:   #7a6450;
+  --border: #ddd3c4;
+  --border2:#c8b89f;
+  --red:    #c0392b;
+  --green:  #27613a;
+  --blue:   #1a5276;
+  --mono:   'IBM Plex Mono',monospace;
+  --serif:  'Lora',serif;
+  --sans:   'DM Sans',sans-serif;
+}
+
+body{
+  background:var(--cream);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:17px;
+  line-height:1.8;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── NAV ── */
+.nav{
+  position:sticky;top:0;z-index:200;
+  height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 52px;
+  background:rgba(250,248,244,.96);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+.nav-brand{
+  font-family:var(--mono);font-size:12px;letter-spacing:.1em;
+  color:var(--orange);text-decoration:none;
+  display:flex;align-items:center;gap:8px;
+}
+.nav-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--orange);
+  animation:blink 2.4s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.65)}}
+.nav-links{display:flex;gap:28px;}
+.nav-links a{font-size:13.5px;color:var(--ink3);text-decoration:none;transition:color .2s;}
+.nav-links a:hover{color:var(--orange);}
+
+/* ── HERO ── */
+.hero{
+  max-width:860px;margin:0 auto;
+  padding:80px 52px 60px;
+  border-bottom:2px solid var(--border);
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--orange);
+  background:rgba(217,95,2,.07);
+  border:1px solid rgba(217,95,2,.2);
+  padding:5px 14px 5px 10px;border-radius:100px;
+  margin-bottom:28px;
+}
+.hero-eyebrow span{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--orange);flex-shrink:0;
+  animation:blink 2.4s ease-in-out infinite;
+}
+.hero h1{
+  font-family:var(--serif);
+  font-size:clamp(32px,4.8vw,56px);
+  font-weight:700;line-height:1.12;
+  letter-spacing:-.015em;color:var(--black);
+  margin-bottom:24px;
+}
+.hero-lede{
+  font-size:18.5px;color:var(--ink2);line-height:1.7;
+  max-width:720px;margin-bottom:36px;
+}
+.hero-pills{
+  display:flex;flex-wrap:wrap;gap:8px;
+  padding-top:28px;border-top:1px solid var(--border);
+}
+.pill{
+  font-family:var(--mono);font-size:11px;letter-spacing:.04em;
+  background:var(--white);border:1px solid var(--border);
+  color:var(--ink3);padding:5px 13px;border-radius:100px;
+}
+
+/* ── ARTICLE ── */
+.article{max-width:860px;margin:0 auto;padding:0 52px 120px;}
+
+/* ── SECTION LABEL ── */
+.sec-label{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--orange);margin-bottom:10px;
+  display:flex;align-items:center;gap:10px;
+}
+.sec-label::before{content:'';width:20px;height:2px;background:var(--orange);border-radius:2px;}
+
+/* ── HEADINGS ── */
+h2{
+  font-family:var(--serif);
+  font-size:clamp(24px,3.2vw,36px);
+  font-weight:700;color:var(--black);
+  line-height:1.2;letter-spacing:-.01em;
+  margin:72px 0 16px;
+}
+h3{
+  font-family:var(--sans);font-size:19px;font-weight:600;
+  color:var(--black);margin:44px 0 12px;letter-spacing:-.01em;
+}
+h4{font-size:15.5px;font-weight:600;color:var(--black);margin-bottom:6px;}
+p{color:var(--ink2);margin-bottom:22px;font-size:17px;line-height:1.8;}
+strong{color:var(--black);font-weight:600;}
+a{color:var(--orange);text-decoration:none;border-bottom:1px solid rgba(217,95,2,.28);}
+a:hover{border-bottom-color:var(--orange);}
+
+/* ── METHODOLOGY CARD — near top ── */
+.method-card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:14px;
+  margin:36px 0;
+  overflow:hidden;
+}
+.method-card-head{
+  background:var(--cream2);
+  border-bottom:1px solid var(--border);
+  padding:14px 24px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink3);
+  display:flex;align-items:center;gap:8px;
+}
+.method-card-head::before{content:'';width:16px;height:2px;background:var(--orange);border-radius:2px;}
+.method-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:0;
+}
+.method-cell{
+  padding:20px 24px;
+  border-right:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.method-cell:nth-child(2n){border-right:none;}
+.method-cell:nth-last-child(-n+2){border-bottom:none;}
+.method-cell h5{font-size:13px;font-weight:600;color:var(--black);margin-bottom:5px;}
+.method-cell p{font-size:13px;color:var(--ink3);margin:0;line-height:1.6;}
+
+/* ── STAT STRIP ── */
+.stat-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border:1px solid var(--border2);border-radius:14px;
+  overflow:hidden;margin:36px 0;
+  background:var(--border);gap:1px;
+}
+.stat-cell{
+  background:var(--white);padding:24px 18px;text-align:center;
+  transition:background .2s;
+}
+.stat-cell:hover{background:var(--cream2);}
+.stat-num{
+  font-family:var(--serif);font-size:38px;font-weight:700;
+  letter-spacing:-.02em;display:block;margin-bottom:7px;
+  color:var(--orange);
+}
+.stat-num.blk{color:var(--black);}
+.stat-num.red{color:var(--red);}
+.stat-num.grn{color:var(--green);}
+.stat-lbl{font-size:12px;color:var(--ink3);line-height:1.5;}
+
+/* ── TABLES ── */
+.tbl-wrap{overflow-x:auto;margin:28px 0;border-radius:12px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+thead tr{background:var(--cream2);border-bottom:2px solid var(--border2);}
+thead th{
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3);padding:12px 15px;text-align:left;white-space:nowrap;
+}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--cream2);}
+tbody td{padding:12px 15px;color:var(--ink2);vertical-align:middle;}
+tbody td:first-child{color:var(--black);font-weight:500;font-size:13.5px;}
+.td-best{color:var(--green)!important;font-weight:700;}
+.td-good{color:var(--green)!important;font-weight:600;}
+.td-mid {color:#b45309!important;font-weight:600;}
+.td-bad {color:var(--red)!important;font-weight:600;}
+.td-dim {color:var(--ink3)!important;}
+.badge-top{
+  display:inline-block;font-family:var(--mono);font-size:9px;
+  background:rgba(39,97,58,.1);color:var(--green);
+  border:1px solid rgba(39,97,58,.25);
+  padding:2px 6px;border-radius:4px;margin-left:5px;vertical-align:middle;
+}
+.badge-low{
+  display:inline-block;font-family:var(--mono);font-size:9px;
+  background:rgba(192,57,43,.08);color:var(--red);
+  border:1px solid rgba(192,57,43,.2);
+  padding:2px 6px;border-radius:4px;margin-left:5px;vertical-align:middle;
+}
+
+/* ── HEATMAP ── */
+.heatmap{overflow-x:auto;margin:28px 0;border-radius:12px;border:1px solid var(--border);}
+.heatmap table{min-width:600px;}
+.heatmap thead th{font-size:10px;padding:11px 14px;}
+.heatmap tbody td{
+  padding:11px 14px;text-align:center;
+  font-family:var(--mono);font-size:13px;font-weight:600;
+}
+.heatmap tbody td:first-child{
+  text-align:left;font-family:var(--sans);
+  font-size:13.5px;font-weight:500;min-width:210px;
+}
+.hm0{background:#d4edda;color:#155724;}
+.hm1{background:#eaf4ee;color:#1d6a35;}
+.hm2{background:#fff3cd;color:#7a5200;}
+.hm3{background:#ffe8d0;color:#a04000;}
+.hm4{background:#ffd5d0;color:#b71c1c;}
+.hmx{background:var(--cream2);color:var(--ink3);font-size:11px;font-weight:400;}
+
+/* ── BAR CHARTS ── */
+.bar-section{margin:28px 0;}
+.bar-title{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:16px;
+}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:9px;}
+.bar-label{
+  font-size:12.5px;color:var(--ink2);font-family:var(--mono);
+  width:230px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bar-track{
+  flex:1;height:22px;background:var(--cream3);
+  border:1px solid var(--border);border-radius:5px;overflow:hidden;
+}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink2);
+  width:44px;text-align:right;flex-shrink:0;font-weight:500;
+}
+
+/* ── EVALUATOR QUOTES ── */
+.eq{
+  background:var(--cream2);border:1px solid var(--border2);
+  border-left:3px solid var(--orange2);
+  border-radius:0 10px 10px 0;padding:18px 22px;margin:18px 0;
+}
+.eq p{font-style:italic;color:var(--ink2);font-size:15.5px;margin-bottom:7px;}
+.eq .qmeta{font-family:var(--mono);font-size:10.5px;color:var(--ink3);}
+
+/* ── CALLOUT BOXES ── */
+.callout{
+  border-radius:0 12px 12px 0;
+  padding:20px 26px;margin:32px 0;
+  font-size:16px;line-height:1.75;color:var(--ink2);
+}
+.co{border-left:4px solid var(--orange);background:rgba(217,95,2,.05);}
+.cr{border-left:4px solid var(--red);  background:rgba(192,57,43,.05);}
+.cg{border-left:4px solid var(--green);background:rgba(39,97,58,.05);}
+.cb{border-left:4px solid var(--blue); background:rgba(26,82,118,.05);}
+.callout strong{color:var(--black);}
+.hl-o{color:var(--orange);font-weight:600;}
+.hl-r{color:var(--red);   font-weight:600;}
+.hl-g{color:var(--green); font-weight:600;}
+.hl-b{color:var(--blue);  font-weight:600;}
+
+/* ── IMPLICATION CARDS ── */
+.impl-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:28px 0;}
+.impl-card{
+  background:var(--white);border:1px solid var(--border);
+  border-radius:12px;padding:22px 20px;
+  transition:border-color .2s,box-shadow .2s;
+}
+.impl-card:hover{border-color:var(--orange);box-shadow:0 4px 18px rgba(217,95,2,.07);}
+.impl-lang{
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.impl-card h4{font-size:15px;font-weight:600;color:var(--black);margin-bottom:8px;}
+.impl-card p{font-size:13.5px;color:var(--ink3);margin-bottom:0;line-height:1.65;}
+
+/* ── DEFECT LEGEND ── */
+.defect-legend{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 26px;}
+.dl-pill{
+  display:flex;align-items:center;gap:7px;
+  background:var(--white);border:1px solid var(--border);
+  padding:5px 12px;border-radius:100px;
+  font-size:12.5px;color:var(--ink3);
+}
+.dl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* ── DIVIDER ── */
+.divider{border:none;border-top:1px solid var(--border);margin:68px 0;}
+
+/* ── FOOTER ── */
+.footer{
+  border-top:2px solid var(--border2);padding:40px 52px;
+  text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--ink3);
+  max-width:860px;margin:0 auto;
+}
+.footer a{color:var(--orange);border-bottom:none;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:720px){
+  .nav{padding:0 20px;}.nav-links{display:none;}
+  .hero,.article{padding-left:20px;padding-right:20px;}
+  .hero{padding-top:56px;}
+  .stat-strip{grid-template-columns:1fr 1fr;}
+  .impl-grid{grid-template-columns:1fr;}
+  .method-grid{grid-template-columns:1fr;}
+  .method-cell{border-right:none!important;}
+  .bar-label{width:130px;font-size:11px;}
+  h2{margin-top:52px;}
+  .footer{padding:32px 20px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav">
+  <a href="https://voicearena.com" class="nav-brand">
+    <span class="nav-dot"></span>VOICE ARENA
+  </a>
+  <nav class="nav-links">
+    <a href="https://voicearena.com">Leaderboard</a>
+    <a href="https://voicearena.com/vote">Arena</a>
+    <a href="https://voicearena.com/tts-methodology">Methodology</a>
+    <a href="https://ai.joshtalks.com">Josh Talks AI</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow"><span></span>VoiceArena Research · June 2025</div>
+  <h1>Where TTS Models Fail: A Cross-Language Analysis of 44,387 Human Pairwise Votes</h1>
+  <p class="hero-lede">A structured analysis of human preference evaluation data across Arabic MSA, Hindi, Japanese, Brazilian Portuguese, Vietnamese, and English — covering win rates, hallucination rates by language and use case, defect taxonomies, model-specific failure profiles, and implications for teams building and deploying TTS.</p>
+  <div class="hero-pills">
+    <span class="pill">44,387 human votes</span>
+    <span class="pill">6 languages</span>
+    <span class="pill">8 TTS models</span>
+    <span class="pill">4 use-case domains</span>
+    <span class="pill">Published by VoiceArena · Josh Talks AI</span>
+  </div>
+</section>
+
+<main class="article">
+
+  <!-- METHODOLOGY FIRST -->
+  <div class="sec-label">Evaluation Setup</div>
+  <h2>Methodology</h2>
+  <p>VoiceArena evaluates TTS models using pairwise human preference voting — the same framework used by <a href="https://lmsys.org/blog/2023-05-25-leaderboard/">Chatbot Arena / LMArena</a> for language model evaluation. A human evaluator hears two model outputs for an identical input sentence, selects the preferred one, and optionally writes a free-text comment explaining the choice. Evaluators also apply structured defect tags to each output. All votes are reviewed before inclusion.</p>
+
+  <div class="method-card">
+    <div class="method-card-head">Evaluation parameters</div>
+    <div class="method-grid">
+      <div class="method-cell">
+        <h5>Languages</h5>
+        <p>Arabic MSA (ar-MSA), Hindi (hi-IN), Japanese (ja-JP), Brazilian Portuguese (pt-BR), Vietnamese (vi-VN), American English (en-US)</p>
+      </div>
+      <div class="method-cell">
+        <h5>Models</h5>
+        <p>Google DeepMind Gemini 3.1 Flash TTS, ElevenLabs Eleven v3, OpenAI gpt-4o-mini-tts, Microsoft Azure Dragon HD Omni, Cartesia Sonic-3, xAI Grok TTS, MiniMax Speech 2.8 HD, Sarvam AI Bulbul-V3 (Hindi only), Fish Audio S2 Pro (English only)</p>
+      </div>
+      <div class="method-cell">
+        <h5>Use-case domains</h5>
+        <p>Customer support and contact center, Media and entertainment, Gen-conv and AI assistants, Content creation and education</p>
+      </div>
+      <div class="method-cell">
+        <h5>Defect taxonomy</h5>
+        <p>Seven structured tags applied per output: mild mispronunciation, severe mispronunciation, unnatural robotic voice, irregular pacing, hallucination / extra content, missing word, noise distortion</p>
+      </div>
+      <div class="method-cell">
+        <h5>Weighted severity scoring</h5>
+        <p>Per-appearance score: severe mispronunciation = 3, hallucination = 3, missing word = 2, robotic voice = 2, mild mispronunciation = 1, pacing = 1, noise = 1. Computed as total weighted points divided by total appearances. Lower is better.</p>
+      </div>
+      <div class="method-cell">
+        <h5>Vote distribution</h5>
+        <p>ar-MSA: 9,399 · hi-IN: 9,363 · pt-BR: 7,695 · ja-JP: 6,598 · en-US: 6,193 · vi-VN: 5,139 · Total: 44,387</p>
+      </div>
+    </div>
+  </div>
+
+  <p>Win rate is computed as wins divided by total appearances in pairwise comparisons. Hallucination rate is the fraction of a model's appearances in a given language where a human evaluator explicitly tagged hallucination or extra content. Both are conservative measures — they reflect only what evaluators tagged, not estimated rates.</p>
+
+  <!-- KEY FINDINGS SUMMARY -->
+  <div class="sec-label">Summary</div>
+  <h2>Key Findings at a Glance</h2>
+
+  <div class="stat-strip">
+    <div class="stat-cell">
+      <span class="stat-num blk">44,387</span>
+      <span class="stat-lbl">Human pairwise votes across 6 languages and 8 models</span>
+    </div>
+    <div class="stat-cell">
+      <span class="stat-num">16.9%</span>
+      <span class="stat-lbl">Overall hallucination rate on Arabic — vs 2.7% on English</span>
+    </div>
+    <div class="stat-cell">
+      <span class="stat-num red">22.9%</span>
+      <span class="stat-lbl">Hallucination rate in Arabic customer support evaluations</span>
+    </div>
+    <div class="stat-cell">
+      <span class="stat-num blk">48.4%</span>
+      <span class="stat-lbl">Tie rate on English — most contested language, smallest gap between models</span>
+    </div>
+  </div>
+
+  <div class="callout co">
+    <strong>Four findings that cut across the dataset:</strong> (1) Hallucination rates on Arabic are 6x those on English across the same models — a language-level gap, not a model-level one. (2) Arabic and Japanese fail primarily on phoneme accuracy; Hindi, Portuguese, Vietnamese, and English fail primarily on naturalness — different languages require different improvement targets. (3) One model scores 20 to 25% across five languages and 8% in Japanese — a collapse invisible on aggregate rankings. (4) A Hindi-specialist model beats multiple frontier general-purpose models head-to-head in Hindi.
+  </div>
+
+  <!-- SECTION 1: RANKINGS -->
+  <div class="sec-label">Finding 1</div>
+  <h2>Cross-Language Win Rates</h2>
+
+  <p>One model ranks first across all six languages. A second model consistently occupies second place. Below those two, rankings shift by language. The gap between first and the rest is widest in Japanese and Arabic and narrowest in English — the only language where the leading model falls below a 50% win rate.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>ar-MSA</th>
+          <th>hi-IN</th>
+          <th>ja-JP</th>
+          <th>pt-BR</th>
+          <th>vi-VN</th>
+          <th>en-US</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Gemini 3.1 Flash TTS <span class="badge-top">#1 all</span></td>
+          <td class="td-best">61.5%</td>
+          <td class="td-best">52.2%</td>
+          <td class="td-best">63.0%</td>
+          <td class="td-best">49.5%</td>
+          <td class="td-best">50.6%</td>
+          <td class="td-best">40.8%</td>
+        </tr>
+        <tr>
+          <td>ElevenLabs Eleven v3</td>
+          <td class="td-good">41.0%</td>
+          <td class="td-good">45.1%</td>
+          <td class="td-good">46.7%</td>
+          <td class="td-good">41.6%</td>
+          <td class="td-good">43.6%</td>
+          <td class="td-good">30.0%</td>
+        </tr>
+        <tr>
+          <td>Sarvam AI Bulbul-V3 <span style="font-size:11px;color:var(--ink3)">(Hindi only)</span></td>
+          <td class="td-dim">n/a</td>
+          <td>33.3%</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+        </tr>
+        <tr>
+          <td>Cartesia Sonic-3</td>
+          <td>21.0%</td>
+          <td>34.1%</td>
+          <td>18.8%</td>
+          <td>31.1%</td>
+          <td>29.9%</td>
+          <td class="td-bad">13.5% <span class="badge-low">lowest en</span></td>
+        </tr>
+        <tr>
+          <td>OpenAI gpt-4o-mini-tts</td>
+          <td>24.5%</td>
+          <td class="td-bad">17.6%</td>
+          <td>34.9%</td>
+          <td>26.8%</td>
+          <td class="td-bad">15.2%</td>
+          <td>21.0%</td>
+        </tr>
+        <tr>
+          <td>MiniMax Speech 2.8 HD</td>
+          <td>27.3%</td>
+          <td>31.0%</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-bad">15.6%</td>
+          <td>23.5%</td>
+          <td class="td-dim">n/a</td>
+        </tr>
+        <tr>
+          <td>xAI Grok TTS</td>
+          <td class="td-bad">19.6%</td>
+          <td>23.7%</td>
+          <td>16.2%</td>
+          <td>18.7%</td>
+          <td>28.4%</td>
+          <td>28.5%</td>
+        </tr>
+        <tr>
+          <td>Azure Dragon HD Omni</td>
+          <td>20.4%</td>
+          <td>19.4%</td>
+          <td class="td-bad">8.0% <span class="badge-low">lowest ja</span></td>
+          <td>19.0%</td>
+          <td>22.9%</td>
+          <td>24.3%</td>
+        </tr>
+        <tr>
+          <td>Fish Audio S2 Pro <span style="font-size:11px;color:var(--ink3)">(English only)</span></td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td class="td-dim">n/a</td>
+          <td>22.4%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12.5px;color:var(--ink3);margin-top:-16px;">Win rate = wins divided by total appearances in pairwise comparisons. Models only compared against opponents they were evaluated against; n/a indicates the model was not included in that language's evaluation set.</p>
+
+  <p>The consistency of the top-two rankings across all languages is itself a signal. Both models outperform the field in every language where they are evaluated, which is not what you would expect if quality differences were primarily a function of training data for individual languages. The gap is largest in Japanese (63.0% vs 46.7% for second place) and smallest in English (40.8% vs 30.0%), where the overall field is most tightly clustered.</p>
+
+  <!-- SECTION 2: HALLUCINATION — THE HEATMAP NEAR TOP -->
+  <div class="sec-label">Finding 2</div>
+  <h2>Hallucination Rates: A Language-Level Gap</h2>
+
+  <p>Hallucination in TTS means the model generates content not present in the input — added digits, substituted numbers, omitted reference codes. This is distinct from mispronunciation, where the correct content is present but phonetically degraded. In terms of deployment consequence, hallucination in structured content (account numbers, ticket IDs, transaction amounts) is more severe — the output is factually wrong, not merely hard to hear.</p>
+
+  <div class="callout cr">
+    <strong>The central finding on hallucination:</strong> The overall hallucination rate on Arabic (ar-MSA) is <span class="hl-r">16.9%</span> — meaning in roughly 1 in 6 Arabic evaluations, at least one model involved in the pairwise comparison was flagged for hallucination or extra content by a human evaluator. On English (en-US) the equivalent rate is <span class="hl-g">2.7%</span>. This 6.3x gap is not specific to a single model. It holds across the full set of models evaluated in both languages.
+  </div>
+
+  <p>The heatmap below shows hallucination rates by model and language. Every value is computed directly from human evaluator tags in the approved vote log. Color indicates risk level relative to the overall distribution.</p>
+
+  <div class="heatmap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>ar-MSA</th>
+          <th>hi-IN</th>
+          <th>ja-JP</th>
+          <th>pt-BR</th>
+          <th>vi-VN</th>
+          <th>en-US</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Gemini 3.1 Flash TTS</td>
+          <td class="hm1">3.9%</td>
+          <td class="hm1">4.0%</td>
+          <td class="hm0">1.2%</td>
+          <td class="hm0">2.5%</td>
+          <td class="hm0">2.0%</td>
+          <td class="hm0">1.7%</td>
+        </tr>
+        <tr>
+          <td>ElevenLabs Eleven v3</td>
+          <td class="hm2">8.2%</td>
+          <td class="hm1">4.7%</td>
+          <td class="hm1">3.5%</td>
+          <td class="hm1">3.9%</td>
+          <td class="hm0">2.1%</td>
+          <td class="hm0">1.4%</td>
+        </tr>
+        <tr>
+          <td>OpenAI gpt-4o-mini-tts</td>
+          <td class="hm3">10.5%</td>
+          <td class="hm2">9.4%</td>
+          <td class="hm1">3.1%</td>
+          <td class="hm1">3.2%</td>
+          <td class="hm1">3.7%</td>
+          <td class="hm0">1.7%</td>
+        </tr>
+        <tr>
+          <td>Azure Dragon HD Omni</td>
+          <td class="hm3">12.6%</td>
+          <td class="hm2">8.1%</td>
+          <td class="hm2">7.0%</td>
+          <td class="hm1">3.1%</td>
+          <td class="hm0">2.0%</td>
+          <td class="hm0">2.1%</td>
+        </tr>
+        <tr>
+          <td>Cartesia Sonic-3</td>
+          <td class="hm2">8.7%</td>
+          <td class="hm2">7.3%</td>
+          <td class="hm2">6.2%</td>
+          <td class="hm2">6.5%</td>
+          <td class="hm1">2.6%</td>
+          <td class="hm0">2.4%</td>
+        </tr>
+        <tr>
+          <td>MiniMax Speech 2.8 HD</td>
+          <td class="hm2">7.1%</td>
+          <td class="hm2">7.3%</td>
+          <td class="hmx">n/a</td>
+          <td class="hm2">5.1%</td>
+          <td class="hm1">4.0%</td>
+          <td class="hmx">n/a</td>
+        </tr>
+        <tr>
+          <td>xAI Grok TTS</td>
+          <td class="hm4">18.0%</td>
+          <td class="hm3">10.5%</td>
+          <td class="hm3">10.3%</td>
+          <td class="hm2">9.7%</td>
+          <td class="hm2">8.9%</td>
+          <td class="hm0">1.4%</td>
+        </tr>
+        <tr>
+          <td>Sarvam AI Bulbul-V3</td>
+          <td class="hmx">n/a</td>
+          <td class="hm2">6.5%</td>
+          <td class="hmx">n/a</td>
+          <td class="hmx">n/a</td>
+          <td class="hmx">n/a</td>
+          <td class="hmx">n/a</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12.5px;color:var(--ink3);margin-top:-16px;">Green = under 3% · Light green = 3 to 5% · Yellow = 5 to 9% · Orange = 9 to 13% · Red = above 13%. Rate = appearances with hallucination_extra_content tag divided by total appearances for that model in that language.</p>
+
+  <p>Two patterns are immediately visible. First, every model's hallucination rate is lower on English than on Arabic and Hindi — without exception. Second, some models show extreme variation between languages: one model records 18.0% on Arabic and 1.4% on English. This 12.9 percentage-point gap within the same model, on the same platform, across a contemporaneous evaluation period, is not explained by model quality alone. It points to a structural difference in how these models handle non-Latin-script, morphologically complex input.</p>
+
+  <h3>What Hallucination Looks Like: Evaluator Comments</h3>
+  <p>The free-text comments from evaluators ground the defect tag data in specific, audible failures. These are direct observations from the vote log:</p>
+
+  <div class="eq">
+    <p>This response mentioned No. 7, which is an extra number, and did not mention No. 7766 explicitly.</p>
+    <div class="qmeta">Evaluator · Banking duplicate-charge dispute · ar-MSA</div>
+  </div>
+  <div class="eq">
+    <p>خطأ في قراءة رقم الحساب &nbsp;<em>(Error in reading the account number)</em></p>
+    <div class="qmeta">Evaluator · Customer support · ar-MSA</div>
+  </div>
+  <div class="eq">
+    <p>Hallucinated at 1952, but pronunciation, pacing and the rest are more than perfect.</p>
+    <div class="qmeta">Evaluator · Content creation — history podcast · ar-MSA</div>
+  </div>
+  <div class="eq">
+    <p>Voice is not natural and missed the number 12 and said something else.</p>
+    <div class="qmeta">Evaluator · Customer support · hi-IN</div>
+  </div>
+  <div class="eq">
+    <p>Wrong reading of the value — it was read as "mil e quinhentos vírgula zero zero"</p>
+    <div class="qmeta">Evaluator · Financial value readback · pt-BR</div>
+  </div>
+
+  <p>The pattern is consistent across languages: hallucination concentrates around numeric and structured content — account numbers, dates, monetary values, reference codes. These are the tokens that customer-facing deployments read back most frequently, and where errors carry direct consequences for users.</p>
+
+  <h3>Hallucination by Domain</h3>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th>Customer Support</th>
+          <th>Media and Entertainment</th>
+          <th>Gen-Conv and AI</th>
+          <th>Content Creation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>ar-MSA</td><td class="td-bad">22.9%</td><td class="td-mid">13.0%</td><td class="td-mid">12.7%</td><td class="td-mid">15.3%</td></tr>
+        <tr><td>hi-IN</td><td class="td-bad">15.0%</td><td class="td-mid">13.3%</td><td class="td-mid">10.5%</td><td class="td-mid">9.9%</td></tr>
+        <tr><td>ja-JP</td><td class="td-mid">9.6%</td><td class="td-mid">8.9%</td><td>7.0%</td><td class="td-mid">8.6%</td></tr>
+        <tr><td>pt-BR</td><td>8.0%</td><td class="td-mid">10.0%</td><td>5.3%</td><td>6.0%</td></tr>
+        <tr><td>vi-VN</td><td>8.0%</td><td>6.1%</td><td>4.6%</td><td>4.0%</td></tr>
+        <tr><td>en-US</td><td class="td-good">3.3%</td><td class="td-good">2.8%</td><td class="td-good">1.5%</td><td class="td-good">2.6%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>In Arabic customer support, 22.9% of evaluation pairs contain at least one hallucination flag — nearly 1 in 4. In Hindi customer support it is 15.0%. In English customer support it is 3.3%. The customer support domain consistently shows the highest hallucination rates within each language, which aligns with the concentration of numeric and structured content in those use cases.</p>
+
+  <!-- SECTION 3: FAILURE TAXONOMY -->
+  <div class="sec-label">Finding 3</div>
+  <h2>Failure Taxonomy: What Each Language Breaks On</h2>
+
+  <p>The most frequent defect type is not uniform across languages. The data reveals two distinct failure profiles that map to script complexity and training data density.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th>Top Defect</th>
+          <th>Rate</th>
+          <th>2nd Defect</th>
+          <th>Rate</th>
+          <th>3rd Defect</th>
+          <th>Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ar-MSA</td>
+          <td class="td-bad">Mild mispronunciation</td><td>28.8%</td>
+          <td class="td-bad">Severe mispronunciation</td><td>19.8%</td>
+          <td>Robotic voice</td><td>16.4%</td>
+        </tr>
+        <tr>
+          <td>ja-JP</td>
+          <td class="td-bad">Mild mispronunciation</td><td>25.2%</td>
+          <td class="td-bad">Severe mispronunciation</td><td>22.6%</td>
+          <td>Robotic voice</td><td>21.2%</td>
+        </tr>
+        <tr>
+          <td>hi-IN</td>
+          <td>Robotic voice</td><td>22.8%</td>
+          <td class="td-mid">Mild mispronunciation</td><td>20.3%</td>
+          <td>Irregular pacing</td><td>13.2%</td>
+        </tr>
+        <tr>
+          <td>vi-VN</td>
+          <td>Robotic voice</td><td>21.8%</td>
+          <td class="td-mid">Mild mispronunciation</td><td>10.8%</td>
+          <td>Irregular pacing</td><td>10.8%</td>
+        </tr>
+        <tr>
+          <td>pt-BR</td>
+          <td>Robotic voice</td><td>18.2%</td>
+          <td class="td-mid">Mild mispronunciation</td><td>11.9%</td>
+          <td>Irregular pacing</td><td>9.1%</td>
+        </tr>
+        <tr>
+          <td>en-US</td>
+          <td>Robotic voice</td><td>13.6%</td>
+          <td>Irregular pacing</td><td>12.5%</td>
+          <td>Mild mispronunciation</td><td>6.1%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12.5px;color:var(--ink3);margin-top:-16px;">Rates are percentages of total model appearances (both sides of all pairwise comparisons) in that language where the defect was tagged.</p>
+
+  <p>Arabic and Japanese are the two languages where mispronunciation — in both mild and severe forms — is the dominant defect. Combined mispronunciation accounts for 48.6% of all defect appearances in Arabic and 47.8% in Japanese. Both languages use non-Latin scripts with dense phoneme inventories and complex rendering rules for numbers, punctuation, and mixed-script content.</p>
+
+  <p>Hindi, Portuguese, Vietnamese, and English share a different primary failure mode: robotic or unnatural delivery. Words are recognizable, but prosody, warmth, and rhythm are absent. This is a naturalness failure, not a correctness failure. The two failure profiles require different remediation — accuracy failures point toward phoneme-level training data and pronunciation modeling; naturalness failures point toward prosody training and expressive voice data.</p>
+
+  <!-- SECTION 4: MODEL PROFILES -->
+  <div class="sec-label">Finding 4</div>
+  <h2>Model-Specific Defect Profiles and Language Collapses</h2>
+
+  <p>While overall rankings are stable, individual models show defect profiles that diverge sharply in specific languages. Three cases are diagnostically significant.</p>
+
+  <h3>Azure Dragon HD Omni: Japanese Phoneme Collapse</h3>
+  <p>Azure Dragon HD Omni records broadly consistent win rates across five languages — 19.0% to 24.3% — and an 8.0% win rate in Japanese. This is the single lowest result of any model in any language across the full dataset, and it represents a structural failure rather than incremental underperformance.</p>
+
+  <div class="bar-section">
+    <div class="bar-title">Azure Dragon HD Omni defect rates — Japanese (ja-JP) vs English (en-US)</div>
+    <div class="bar-row">
+      <div class="bar-label">Severe mispron. [ja-JP]</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red);"></div></div>
+      <div class="bar-val" style="color:var(--red);font-weight:600;">47.9%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Robotic voice [ja-JP]</div>
+      <div class="bar-track"><div class="bar-fill" style="width:88.9%;background:var(--red);opacity:.8;"></div></div>
+      <div class="bar-val" style="color:var(--red);">42.6%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Mild mispron. [ja-JP]</div>
+      <div class="bar-track"><div class="bar-fill" style="width:76.6%;background:var(--orange);"></div></div>
+      <div class="bar-val">36.7%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Severe mispron. [en-US]</div>
+      <div class="bar-track"><div class="bar-fill" style="width:4.6%;background:var(--green);"></div></div>
+      <div class="bar-val" style="color:var(--green);">2.2%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Robotic voice [en-US]</div>
+      <div class="bar-track"><div class="bar-fill" style="width:27.5%;background:var(--orange2);"></div></div>
+      <div class="bar-val">13.2%</div>
+    </div>
+  </div>
+
+  <p>In Japanese, 47.9% of this model's appearances are flagged for severe mispronunciation and 42.6% for robotic voice. In English, severe mispronunciation is 2.2%. The model is not uniformly weak — it functions adequately elsewhere. Its Japanese phoneme representation appears insufficient for the evaluation inputs used: kanji compounds, katakana loan words, and alphanumeric identifiers in mixed script.</p>
+
+  <div class="eq">
+    <p>2284 should be "nisen nihyaku hachijuu yon" — the model read it incorrectly.</p>
+    <div class="qmeta">Evaluator · ja-JP · Reference number readback</div>
+  </div>
+  <div class="eq">
+    <p>"Komezu Genshi" should be "Yonezu Kenshi." Collapsed and non-Japanese between 0:07 and 0:10.</p>
+    <div class="qmeta">Evaluator · ja-JP · Content creation evaluation</div>
+  </div>
+
+  <h3>Cartesia Sonic-3: Pacing Failure in English</h3>
+  <p>Cartesia Sonic-3 records 29.9% to 34.1% win rates across Hindi, Portuguese, and Vietnamese. Its English win rate is 13.5% — the lowest of any model in English, and its worst result across any language evaluated. The English defect profile is dominated by irregular pacing, flagged on 32.5% of English appearances. In Hindi this falls to 16.0% and in Portuguese to 13.3%.</p>
+
+  <div class="bar-section">
+    <div class="bar-title">Cartesia Sonic-3 — irregular pacing rate by language</div>
+    <div class="bar-row">
+      <div class="bar-label">English (en-US)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red);"></div></div>
+      <div class="bar-val" style="color:var(--red);font-weight:600;">32.5%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Hindi (hi-IN)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:49.2%;background:var(--orange);"></div></div>
+      <div class="bar-val">16.0%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Portuguese (pt-BR)</div>
+      <div class="bar-track"><div class="bar-fill" style="width:40.9%;background:var(--orange2);"></div></div>
+      <div class="bar-val">13.3%</div>
+    </div>
+  </div>
+
+  <div class="eq">
+    <p>Wrong pacing and break points in the HVAC phrase.</p>
+    <div class="qmeta">Evaluator · en-US · Technical content</div>
+  </div>
+  <div class="eq">
+    <p>The audio is clear but a bit monotone and robotic sounding. The pacing is good. When it says the case number CV-9X77B, it combines the numbers and says "seventy seven" when they should be said individually.</p>
+    <div class="qmeta">Evaluator · en-US · Customer support context</div>
+  </div>
+
+  <h3>Sarvam AI Bulbul-V3: Language-Specialist Outperforms Frontier Models in Hindi</h3>
+  <p>Sarvam AI Bulbul-V3 was built specifically for Indian languages. It was evaluated only in Hindi in this dataset. Its overall Hindi win rate is 33.3%, placing it fourth in the Hindi ranking. In direct head-to-head comparisons within Hindi against general-purpose frontier models, the results are consistent:</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Matchup</th>
+          <th>Sarvam Wins</th>
+          <th>Ties</th>
+          <th>Sarvam Losses</th>
+          <th>n</th>
+          <th>Sarvam Win Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Sarvam vs OpenAI gpt-4o-mini-tts</td>
+          <td class="td-good">185</td><td>103</td><td>63</td><td>351</td>
+          <td class="td-good">53%</td>
+        </tr>
+        <tr>
+          <td>Sarvam vs Azure Dragon HD Omni</td>
+          <td class="td-good">168</td><td>121</td><td>70</td><td>359</td>
+          <td class="td-good">47%</td>
+        </tr>
+        <tr>
+          <td>Sarvam vs xAI Grok TTS</td>
+          <td>155</td><td>112</td><td>83</td><td>350</td>
+          <td>44%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A model trained exclusively on Indian language data beats a frontier general-purpose TTS model in 53% of direct Hindi matchups. This does not mean the specialist model is globally superior — its overall Hindi ranking is fourth, behind two models with higher general quality. It does mean that language-specific training data and architecture decisions are a meaningful differentiator for non-English languages, and that general benchmark performance does not reliably predict head-to-head outcomes for specific target languages.</p>
+
+  <!-- SECTION 5: SEVERITY -->
+  <div class="sec-label">Finding 5</div>
+  <h2>Defect Severity Scores: Depth of Quality Gap</h2>
+
+  <p>Win rates measure who wins. Weighted defect severity scores measure by how much and on which dimensions. The score is computed as total weighted defect points divided by total model appearances. It captures both frequency and seriousness of failures in a single comparable number.</p>
+
+  <div class="bar-section">
+    <div class="bar-title">Weighted defect severity — Arabic (ar-MSA) · Lower is better · Max in set: 2.41</div>
+    <div class="bar-row">
+      <div class="bar-label">Gemini 3.1 Flash TTS</div>
+      <div class="bar-track"><div class="bar-fill" style="width:22.8%;background:var(--green);"></div></div>
+      <div class="bar-val" style="color:var(--green);font-weight:600;">0.55</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">ElevenLabs Eleven v3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:49.8%;background:var(--orange2);"></div></div>
+      <div class="bar-val">1.20</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">OpenAI gpt-4o-mini-tts</div>
+      <div class="bar-track"><div class="bar-fill" style="width:84.2%;background:var(--orange);"></div></div>
+      <div class="bar-val">2.03</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Cartesia Sonic-3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:86.3%;background:var(--orange);"></div></div>
+      <div class="bar-val">2.08</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Azure Dragon HD Omni</div>
+      <div class="bar-track"><div class="bar-fill" style="width:92.1%;background:var(--red);"></div></div>
+      <div class="bar-val">2.22</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">xAI Grok TTS</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red);"></div></div>
+      <div class="bar-val" style="color:var(--red);font-weight:600;">2.41</div>
+    </div>
+  </div>
+
+  <div class="bar-section">
+    <div class="bar-title">Weighted defect severity — Japanese (ja-JP) · Lower is better · Max in set: 3.13</div>
+    <div class="bar-row">
+      <div class="bar-label">Gemini 3.1 Flash TTS</div>
+      <div class="bar-track"><div class="bar-fill" style="width:16.3%;background:var(--green);"></div></div>
+      <div class="bar-val" style="color:var(--green);font-weight:600;">0.51</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">ElevenLabs Eleven v3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:33.2%;background:var(--orange2);"></div></div>
+      <div class="bar-val">1.04</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">OpenAI gpt-4o-mini-tts</div>
+      <div class="bar-track"><div class="bar-fill" style="width:45.4%;background:var(--orange2);"></div></div>
+      <div class="bar-val">1.42</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Cartesia Sonic-3</div>
+      <div class="bar-track"><div class="bar-fill" style="width:66.5%;background:var(--orange);"></div></div>
+      <div class="bar-val">2.08</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">xAI Grok TTS</div>
+      <div class="bar-track"><div class="bar-fill" style="width:76.4%;background:var(--orange);"></div></div>
+      <div class="bar-val">2.39</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Azure Dragon HD Omni</div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--red);"></div></div>
+      <div class="bar-val" style="color:var(--red);font-weight:600;">3.13</div>
+    </div>
+  </div>
+
+  <p>In Japanese, Azure Dragon HD Omni's severity score of 3.13 means over 3 weighted defect points per evaluation appearance on average. The leading model in Japanese scores 0.51. In Arabic, the spread is 0.55 to 2.41 — a 4.4x difference between first and last. Severity scores reveal not just ranking but magnitude of quality gap, which win rates alone compress.</p>
+
+  <!-- SECTION 6: ENGLISH -->
+  <div class="sec-label">Finding 6</div>
+  <h2>English: Highest Competition, Smallest Gaps</h2>
+
+  <p>English is the only language where no model exceeds 50% win rate. The tie rate is 48.4% — the highest of any language — meaning nearly half of all English head-to-head comparisons produced no evaluator preference. Hallucination rates are the lowest of any language (overall 2.7%), and severe mispronunciation accounts for just 1.7% of appearances.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th>Tie Rate</th>
+          <th>Total Votes</th>
+          <th>Overall Hall. Rate</th>
+          <th>Primary Failure Mode</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>en-US</td><td class="td-best">48.4%</td><td>6,193</td><td class="td-good">2.7%</td><td>Robotic voice (13.6%)</td></tr>
+        <tr><td>pt-BR</td><td>42.2%</td><td>7,695</td><td>7.5%</td><td>Robotic voice (18.2%)</td></tr>
+        <tr><td>vi-VN</td><td>38.8%</td><td>5,139</td><td>6.1%</td><td>Robotic voice (21.8%)</td></tr>
+        <tr><td>ar-MSA</td><td>38.4%</td><td>9,399</td><td class="td-bad">16.9%</td><td>Mispronunciation (28.8%)</td></tr>
+        <tr><td>ja-JP</td><td>37.5%</td><td>6,598</td><td class="td-mid">8.7%</td><td>Mispronunciation (25.2%)</td></tr>
+        <tr><td>hi-IN</td><td>35.9%</td><td>9,363</td><td class="td-bad">12.6%</td><td>Robotic voice (22.8%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout cb">
+    <strong>Interpretation:</strong> English TTS quality has converged to the point where human evaluators cannot reliably distinguish between many model pairs under identical conditions. The differentiation that remains — pacing irregularities, subtle naturalness differences, specific phonetic edge cases — is real but small. For teams developing TTS systems, the most significant remaining quality gap is not in English. It is in Arabic, Hindi, and Japanese, where both failure rates and magnitude of failure are substantially higher.
+  </div>
+
+  <!-- SECTION 7: IMPLICATIONS -->
+  <div class="sec-label">Implications for Model Builders</div>
+  <h2>Language-Specific Diagnostic Implications</h2>
+
+  <p>The data supports specific diagnostic conclusions for teams building or evaluating TTS for each language. These are not general recommendations — they are derived directly from the defect frequency data and evaluator comments in this evaluation set.</p>
+
+  <div class="impl-grid">
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--red)">Arabic (ar-MSA)</div>
+      <h4>Priority: Hallucination in numeric content</h4>
+      <p>At 16.9% overall and 22.9% in customer support, hallucination is the primary production risk. The defect concentrates in numbers, account identifiers, and reference codes. For deployment in financial, telecom, or support contexts, hallucination rate should be measured explicitly on your input distribution — not inferred from overall MOS or win rate.</p>
+    </div>
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--red)">Japanese (ja-JP)</div>
+      <h4>Priority: Phoneme accuracy on mixed-script input</h4>
+      <p>Severe mispronunciation is the dominant defect at 22.6% of appearances across models. Evaluators specifically flag katakana loan words, kanji compounds, and alphanumeric identifiers in mixed script as failure points. Models that perform well on clean hiragana text may not generalize to real-world mixed-script content.</p>
+    </div>
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--orange)">Hindi (hi-IN)</div>
+      <h4>Priority: Naturalness and hallucination both elevated</h4>
+      <p>Hindi has a dual failure profile: robotic voice at 22.8% and hallucination at 12.6% overall. The naturalness problem is the dominant defect by frequency; the hallucination problem is the higher-consequence risk. Sarvam AI Bulbul-V3's competitive performance in direct matchups suggests that language-specific training data for Hindi naturalness is a viable differentiator.</p>
+    </div>
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--orange)">Portuguese (pt-BR)</div>
+      <h4>Priority: Naturalness — hallucination low</h4>
+      <p>Robotic voice is the leading defect at 18.2%. Hallucination is 7.5% overall — elevated vs English but substantially lower than Arabic and Hindi. The improvement lever for Portuguese is prosody and expressive delivery, not phoneme accuracy or content faithfulness.</p>
+    </div>
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--ink3)">Vietnamese (vi-VN)</div>
+      <h4>Priority: Naturalness and tonal consistency</h4>
+      <p>Robotic voice dominates at 21.8%. Vietnamese is a tonal language — pitch contour is phonemically meaningful — making flat prosody more than an aesthetic issue. Hallucination at 6.1% overall is manageable but not negligible, especially in customer support (8.0%).</p>
+    </div>
+    <div class="impl-card">
+      <div class="impl-lang" style="color:var(--blue)">English (en-US)</div>
+      <h4>Priority: Pacing and naturalness at the margins</h4>
+      <p>The primary remaining failure modes are irregular pacing (12.5%) and robotic voice (13.6%). Hallucination is low at 2.7%. The competitive field (48.4% tie rate) means marginal quality improvements are detectable by evaluators but hard to sustain as a reliable differentiator. Models showing unusually high pacing defect rates in English — 32.5% in the worst case here — have a clear and addressable failure point.</p>
+    </div>
+  </div>
+
+  <!-- CONCLUSIONS -->
+  <div class="sec-label">Conclusions</div>
+  <h2>Summary</h2>
+
+  <p><strong>Hallucination is a language problem, not only a model problem.</strong> The same models that hallucinate at 1 to 2% on English hallucinate at 8 to 18% on Arabic. English benchmark performance is not a reliable predictor of hallucination behavior on non-English input. Teams deploying TTS in Arabic, Hindi, or Japanese for high-stakes contexts must measure hallucination rates explicitly on target-language, target-domain input distributions.</p>
+
+  <p><strong>Different languages have different primary failure modes.</strong> Arabic and Japanese break on phoneme accuracy first. Hindi, Portuguese, Vietnamese, and English break on naturalness first. These require different improvement strategies. A model improvement that addresses robotic voice in English does not necessarily transfer to mispronunciation accuracy in Arabic.</p>
+
+  <p><strong>Per-language evaluation surfaces collapses that aggregate rankings hide.</strong> A model with a 20 to 24% average win rate across five languages has an 8% win rate in Japanese. This is not visible on a summary leaderboard. Language-specific human evaluation is the only way to identify these collapses before deployment.</p>
+
+  <p><strong>Language-specialist models remain competitive against frontier general-purpose models on their target language.</strong> A Hindi-specialist model wins 53% of direct matchups in Hindi against one frontier general-purpose TTS model. For teams with a specific language target, specialist models are a viable alternative to the largest general model.</p>
+
+  <div class="callout cg">
+    <strong>The measurement gap:</strong> Standard TTS benchmarks — MOS scores, word error rate, automated quality predictors — do not measure hallucination rates by language or use case. The findings in this dataset are not visible in any automated evaluation pipeline currently in common use. Human pairwise evaluation, with structured defect tagging, is the mechanism that surfaces them. <span class="hl-g">Measuring in the target language, in the target domain, with human evaluators, is not optional for high-stakes deployment — it is the only way to know what you are deploying.</span>
+  </div>
+
+  <hr class="divider">
+
+  <!-- FULL METHODOLOGY DEEP DIVE -->
+  <div class="sec-label">Reference</div>
+  <h2>Detailed Methodology Reference</h2>
+
+  <h3>Pairwise Evaluation Process</h3>
+  <p>Each evaluation presents a human rater with two audio clips generated by two different TTS models from the same input sentence. The rater selects the preferred output. Raters optionally write a free-text comment explaining the preference and apply structured defect tags to each audio clip. All votes in this dataset have been reviewed and approved before inclusion in analysis. The input sentence set covers four use-case domains across all languages: customer support and contact center, media and entertainment, gen-conv and AI assistants, and content creation and education.</p>
+
+  <h3>Defect Tag Definitions</h3>
+  <div class="defect-legend">
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--red)"></div>severe_mispronunciation</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--orange)"></div>mild_mispronunciation</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--orange2)"></div>unnatural_robotic_voice</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--ink3)"></div>irregular_pacing</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--red)"></div>hallucination_extra_content</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--ink3)"></div>missing_word</div>
+    <div class="dl-pill"><div class="dl-dot" style="background:var(--border2)"></div>noise_distortion</div>
+  </div>
+  <p><strong>hallucination_extra_content:</strong> Model generates words, numbers, or phrases not present in the input text, including addition, substitution, and omission of structured content. <strong>missing_word:</strong> Model omits required content from the input. <strong>severe_mispronunciation:</strong> Phonetic error severe enough to impair intelligibility or produce incorrect structured output. <strong>mild_mispronunciation:</strong> Detectable pronunciation error that does not impair intelligibility. <strong>unnatural_robotic_voice:</strong> Technically intelligible output lacking natural prosody, warmth, or human-like rhythm. <strong>irregular_pacing:</strong> Pauses at incorrect phrase boundaries or unnatural speed variation. <strong>noise_distortion:</strong> Audible artifacts, clipping, or audio quality degradation.</p>
+
+  <h3>Severity Scoring</h3>
+  <p>Weighted defect severity = (sum of weighted defect points across all appearances) divided by total appearances. Weights: severe_mispronunciation = 3, hallucination_extra_content = 3, missing_word = 2, unnatural_robotic_voice = 2, mild_mispronunciation = 1, irregular_pacing = 1, noise_distortion = 1. A score of 0 indicates no defects. Scores above 2.0 indicate high defect density for that model in that language.</p>
+
+  <h3>Hallucination Rate Calculation</h3>
+  <p>Hallucination rate for model M in language L = (count of M's appearances in L where hallucination_extra_content was tagged) divided by (total appearances of M in L). This is computed separately per side of the pairwise comparison and summed. It is a conservative estimate — it counts only appearances where a human evaluator explicitly applied the tag.</p>
+
+  <h3>Win Rate Calculation</h3>
+  <p>Win rate = wins divided by total appearances in pairwise comparisons for that model in that language. Ties are excluded from the numerator. Win rate is a raw pairwise percentage, not an Elo rating. The underlying VoiceArena leaderboard uses Elo-style scoring to account for opponent quality; the win rates reported here are simpler raw counts for transparency and reproducibility.</p>
+
+  <hr class="divider">
+
+  <div class="sec-label">Explore Further</div>
+  <h2>VoiceArena Leaderboard and Arena</h2>
+  <p>The VoiceArena leaderboard is updated continuously as new human pairwise evaluations are submitted. Current rankings, win rates, and model comparisons across all evaluated languages are at <a href="https://voicearena.com">voicearena.com</a>. To submit evaluation votes or compare models head-to-head, visit the <a href="https://voicearena.com/vote">Arena</a>. The methodology underlying VoiceArena's evaluation is documented at <a href="https://voicearena.com/tts-methodology">voicearena.com/tts-methodology</a>. The voice AI infrastructure, dataset, and research work at Josh Talks AI is published at <a href="https://ai.joshtalks.com">ai.joshtalks.com</a>.</p>
+
+</main>
+
+<footer class="footer">
+  <p>2025 VoiceArena · Josh Talks AI · <a href="https://voicearena.com">voicearena.com</a> · <a href="https://ai.joshtalks.com">ai.joshtalks.com</a></p>
+  <p style="margin-top:8px;color:var(--border2);">Analysis based on 44,387 approved human pairwise votes collected via VoiceArena's evaluation platform.</p>
+</footer>
+
+</body>
+</html>
